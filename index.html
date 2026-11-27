@@ -266,7 +266,7 @@
 </nav>
 
 <script>
-  const API_URL = "YOUR_GAS_WEB_APP_URL"; // <--- ضع رابط التطبيق هنا بين علامتي التنصيص
+  const API_URL = "https://script.google.com/macros/s/AKfycbwGQkjoX_NUe8ZFr_w0vFqFvnV6jaBtkegtAXCJ0WeuSuJMw6SPdyjY-VAYy4jF6OeiYg/exec";
   let appData = { members: [], menu: [], session: [], matches: [], archive: [], album: [], folders: ["المجلد الرئيسي"], chat: [], attendees: [], tip: 0 };
   let userPin = localStorage.getItem("bahloul_pin") || "";
   let userRole = localStorage.getItem("bahloul_role") || "viewer";
@@ -313,9 +313,7 @@
     finally { if (!silent) document.getElementById("loader").classList.add("hidden"); }
   }
 
-  // معالجة إشعارات الحضور وإشعارات الشات الفورية
   function processIncomingNotifications(newData, isBackgroundPoll) {
-    // 1. إشعار حضور القعدة
     const newAtt = newData.attendees || [];
     if (knownAttendees !== null && isBackgroundPoll) {
       const arrived = newAtt.filter(m => !knownAttendees.includes(m) && m !== currentUser);
@@ -323,7 +321,6 @@
     }
     knownAttendees = [...newAtt];
 
-    // 2. إشعار رسائل الشات الجديدة على التبويب
     const chats = newData.chat || [];
     if (chats.length > 0) {
       const latestId = String(chats[chats.length - 1].id);
@@ -356,7 +353,6 @@
     }
   }
 
-  // تحديث تلقائي في الخلفية كل 12 ثانية لرصد الحضور ورسائل الشات
   function pollUpdates() {
     apiCall(null, true);
   }
@@ -453,7 +449,6 @@
       `<div class="chip ${validAttendees.includes(m) ? 'selected' : ''}" onclick="toggleAttendee('${esc(m)}')">${esc(m)}</div>`
     ).join("");
 
-    // استخدام أعضاء الشلة الحاليين فقط (بعد تنظيف المحذوفين)
     const activeList = validAttendees.length ? validAttendees : appData.members;
     document.getElementById("orderMember").innerHTML = activeList.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
     document.getElementById("orderItem").innerHTML = appData.menu.map(i => `<option value="${esc(i.name)}|${i.price}">${esc(i.name)} (${i.price} ج)</option>`).join("");
@@ -512,7 +507,8 @@
     apiCall({ action: "addSelfOrder", member: currentUser, itemId });
   }
   function transferOrder(id) {
-    const newMember = prompt("تحويل الحساب لمين؟ اكتب الاسم بالضبط:\n" + appData.members.join(" - "));
+    const newMember = prompt("تحويل الحساب لمين؟ اكتب الاسم بالضبط:
+" + appData.members.join(" - "));
     if (newMember) apiCall({ action: "transferOrder", id, newMember });
   }
   function saveTip() { apiCall({ action: "updateTip", tip: document.getElementById("tipInput").value }); }
@@ -554,7 +550,6 @@
     const dTable = calcStandings("double");
     document.getElementById("doubleTable").innerHTML = dTable.map(r => `<tr><td>${esc(r.name)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td style="color:${r.pts < 0 ? 'var(--danger)' : 'var(--accent)'};font-weight:bold">${r.pts}</td></tr>`).join("");
 
-    // لوحة الشرف والعار داخل تبويب الدومينو
     document.getElementById("archiveList").innerHTML = appData.archive.length ? appData.archive.map(a => `
       <div style="padding:10px; background:#0f172a; border-radius:10px; margin-bottom:8px; font-size:0.85rem;">
         <div style="color:var(--muted); margin-bottom:5px;">📅 أسبوع: ${esc(a.date)}</div>
@@ -680,7 +675,6 @@
   function renderAlbum() {
     const folders = appData.folders && appData.folders.length ? appData.folders : ["المجلد الرئيسي"];
     
-    // قائمة اختيار المجلد عند الرفع
     const folderSel = document.getElementById("photoFolderSelect");
     const prevSel = folderSel.value;
     folderSel.innerHTML = folders.map(f => `<option value="${esc(f)}">📁 ${esc(f)}</option>`).join("") +
@@ -688,13 +682,11 @@
     if (prevSel && [...folders, "__NEW__"].includes(prevSel)) folderSel.value = prevSel;
     toggleNewFolderInput();
 
-    // أزرار الفلترة حسب المجلد
     const allTabs = ["الكل", ...folders];
     document.getElementById("folderFilterChips").innerHTML = allTabs.map(f => 
       `<div class="chip ${selectedAlbumFolder === f ? 'selected' : ''}" onclick="selectAlbumFolder('${esc(f)}')">${f === 'الكل' ? '🖼️ الكل' : '📁 ' + esc(f)}</div>`
     ).join("");
 
-    // تصفية الصور حسب المجلد المختار
     const filteredPhotos = selectedAlbumFolder === "الكل" 
       ? appData.album 
       : appData.album.filter(p => (p.folder || "المجلد الرئيسي") === selectedAlbumFolder);
