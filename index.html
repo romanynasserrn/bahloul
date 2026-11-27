@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1e293b">
+  <title>بهلول - قعدة الشلة</title>
+  <link rel="manifest" href="manifest.json">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --accent: #f59e0b; --text: #f8fafc; --muted: #94a3b8; --danger: #ef4444; --success: #10b981; }
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 85px; }
+    header { background: var(--card); padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; border-bottom: 1px solid #334155; }
+    header h1 { font-size: 1.3rem; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 0.75rem; padding: 5px 11px; border-radius: 20px; background: #334155; cursor: pointer; }
+    .badge.admin { background: var(--accent); color: #000; font-weight: bold; }
+    .badge.member { background: var(--success); color: #000; font-weight: bold; }
+    .container { padding: 15px; max-width: 600px; margin: auto; }
+    .card { background: var(--card); border-radius: 14px; padding: 15px; margin-bottom: 15px; border: 1px solid #334155; }
+    .card h3 { font-size: 1rem; margin-bottom: 12px; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); display: flex; justify-content: space-around; padding: 8px 4px; border-top: 1px solid #334155; z-index: 100; }
+    nav button { background: none; border: none; color: var(--muted); font-size: 0.7rem; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; flex: 1; }
+    nav button.active { color: var(--accent); font-weight: bold; }
+    nav button span { font-size: 1.25rem; }
+    input, select, button.btn { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: var(--text); margin-bottom: 8px; font-size: 0.9rem; }
+    button.btn { background: var(--accent); color: #000; font-weight: bold; border: none; cursor: pointer; }
+    button.btn-sec { background: #334155; color: #fff; }
+    button.btn-danger { background: var(--danger); color: #fff; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .chip { padding: 6px 12px; border-radius: 20px; background: #334155; font-size: 0.85rem; cursor: pointer; border: 1px solid transparent; }
+    .chip.selected { background: var(--accent); color: #000; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid #334155; }
+    th { color: var(--muted); }
+    .row-flex { display: flex; gap: 8px; align-items: center; }
+    .hidden { display: none !important; }
+    .photo-card img { width: 100%; border-radius: 10px; margin-bottom: 8px; max-height: 350px; object-fit: cover; }
+    .comment-box { background: #0f172a; padding: 8px; border-radius: 8px; margin-top: 8px; font-size: 0.8rem; }
+    #loader { position: fixed; inset: 0; background: rgba(15,23,42,0.8); display: flex; justify-content: center; align-items: center; z-index: 999; font-weight: bold; color: var(--accent); }
+    
+    /* تنسيق الشات */
+    .chat-box { height: 56vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 10px; background: #0f172a; border-radius: 12px; border: 1px solid #334155; margin-bottom: 10px; }
+    .msg { max-width: 82%; padding: 8px 12px; border-radius: 12px; font-size: 0.88rem; position: relative; word-wrap: break-word; }
+    .msg.other { align-self: flex-start; background: #1e293b; border: 1px solid #334155; }
+    .msg.mine { align-self: flex-end; background: #451a03; border: 1px solid var(--accent); }
+    .msg-meta { font-size: 0.7rem; color: var(--accent); margin-bottom: 3px; display: flex; justify-content: space-between; gap: 12px; }
+    .msg-time { color: var(--muted); font-size: 0.65rem; }
+    .msg-del { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.75rem; margin-right: 6px; }
+
+    /* نافذة الدخول */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; justify-content: center; align-items: center; z-index: 500; padding: 20px; }
+    .modal-box { background: var(--card); border: 1px solid #475569; border-radius: 16px; padding: 20px; width: 100%; max-width: 380px; }
+    .modal-box h3 { color: var(--accent); margin-bottom: 14px; text-align: center; }
+  </style>
+</head>
+<body>
+
+<div id="loader">جاري التحميل... ☕</div>
+
+<!-- نافذة تسجيل الدخول -->
+<div id="loginModal" class="modal-bg hidden">
+  <div class="modal-box">
+    <h3>🔑 دخول شلة بهلول</h3>
+    <label style="font-size:0.8rem; color:var(--muted);">اختار اسمك من الشلة:</label>
+    <select id="loginName"></select>
+    <label style="font-size:0.8rem; color:var(--muted);">الرقم السري (للشلة أو الأدمن):</label>
+    <input type="password" id="loginPin" placeholder="أدخل الرقم السري">
+    <button class="btn" onclick="submitLogin()">تسجيل الدخول</button>
+    <div class="row-flex">
+      <button class="btn btn-sec" onclick="closeLoginModal()">إلغاء</button>
+      <button class="btn btn-danger" onclick="logout()">تسجيل خروج</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <h1>☕ بهلول</h1>
+  <div id="roleBadge" class="badge" onclick="openLoginModal()">دخول (مشاهد)</div>
+</header>
+
+<div class="container">
+  <!-- 1. القعدة والحسابات -->
+  <div id="tab-cafe" class="tab-content active">
+    <div class="card admin-only hidden">
+      <h3>👥 مين حاضر القعدة النهاردة؟</h3>
+      <div id="attendeesChips" class="chips"></div>
+    </div>
+
+    <!-- صندوق الأدمن لتسجيل طلب لأي شخص -->
+    <div class="card admin-only hidden">
+      <h3>➕ تسجيل طلب جديد (أدمن)</h3>
+      <select id="orderMember"></select>
+      <select id="orderItem"></select>
+      <div class="row-flex">
+        <button class="btn" onclick="addOrder(false)">تسجيل للشخص</button>
+        <button class="btn btn-sec" onclick="addOrder(true)">تقسيم على الكل</button>
+      </div>
+    </div>
+
+    <!-- صندوق عضو الشلة لطلب مشروب لنفسه -->
+    <div id="selfOrderCard" class="card hidden">
+      <h3>☕ اطلب مشروب لنفسك <span id="selfOrderName" style="color:var(--success); font-size:0.85rem;"></span></h3>
+      <select id="selfOrderItem"></select>
+      <button class="btn" onclick="addSelfOrder()">إضافة المشروب لحسابي ➕</button>
+    </div>
+
+    <div class="card">
+      <h3>💵 حساب القعدة <span id="grandTotal" style="color:var(--success)">0 ج</span></h3>
+      <div id="billsSummary"></div>
+      <div class="row-flex admin-only hidden" style="margin-top:12px;">
+        <input type="number" id="tipInput" placeholder="إكرامية القهوجي (ج)" style="margin:0;">
+        <button class="btn btn-sec" style="width:auto; margin:0;" onclick="saveTip()">حفظ</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📝 تفاصيل الطلبات</h3>
+      <div id="ordersList"></div>
+      <button class="btn btn-danger admin-only hidden" style="margin-top:12px;" onclick="resetSession()">تصفير القعدة (قعدة جديدة)</button>
+    </div>
+  </div>
+
+  <!-- 2. دوري الدومينو -->
+  <div id="tab-domino" class="tab-content">
+    <div class="card admin-only hidden">
+      <h3>🎲 تسجيل مباراة دومينو</h3>
+      <select id="matchType" onchange="toggleMatchType()">
+        <option value="single">فردي (1 ضد 1)</option>
+        <option value="double">زوجي (2 ضد 2)</option>
+      </select>
+      <div id="singleInputs" class="row-flex">
+        <select id="sP1"></select>
+        <span>ضد</span>
+        <select id="sP2"></select>
+      </div>
+      <div id="doubleInputs" class="hidden">
+        <div class="row-flex"><select id="dT1P1"></select><span>+</span><select id="dT1P2"></select></div>
+        <div style="text-align:center; margin:4px 0; color:var(--accent)">ضد</div>
+        <div class="row-flex"><select id="dT2P1"></select><span>+</span><select id="dT2P2"></select></div>
+      </div>
+      <select id="matchResult">
+        <option value="1">فوز الطرف الأول (+3 نقط)</option>
+        <option value="2">فوز الطرف الثاني (+3 نقط)</option>
+        <option value="0">تعادل (+1 لكل طرف)</option>
+      </select>
+      <button class="btn" onclick="addMatch()">تسجيل النتيجة</button>
+    </div>
+
+    <div class="card">
+      <h3>🏆 جدول الفردي</h3>
+      <table><thead><tr><th>اللاعب</th><th>لعب</th><th>فوز</th><th>تعادل</th><th>نقط</th></tr></thead><tbody id="singleTable"></tbody></table>
+    </div>
+
+    <div class="card">
+      <h3>🤝 جدول الزوجي</h3>
+      <table><thead><tr><th>الفريق</th><th>لعب</th><th>فوز</th><th>تعادل</th><th>نقط</th></tr></thead><tbody id="doubleTable"></tbody></table>
+    </div>
+
+    <button class="btn btn-danger admin-only hidden" onclick="closeWeek()">🏁 تقفيل الأسبوع وترحيل للأرشيف</button>
+  </div>
+
+  <!-- 3. شات الشلة -->
+  <div id="tab-chat" class="tab-content">
+    <div class="card">
+      <h3>
+        💬 شات بهلول
+        <button class="btn btn-sec" style="width:auto; padding:4px 10px; margin:0; font-size:0.75rem;" onclick="refreshChatSilent()">تحديث 🔄</button>
+      </h3>
+      <div id="chatBox" class="chat-box"></div>
+      <div class="member-only hidden">
+        <div class="row-flex">
+          <input type="text" id="chatInput" placeholder="اكتب رسالة للشلة..." style="margin:0;" onkeydown="if(event.key==='Enter') sendChat()">
+          <button class="btn" style="width:auto; padding:10px 16px; margin:0;" onclick="sendChat()">إرسال</button>
+        </div>
+      </div>
+      <p id="chatViewerNote" style="color:var(--muted); font-size:0.8rem; text-align:center;">سجّل دخولك برقم الشلة عشان تشارك في الشات.</p>
+    </div>
+  </div>
+
+  <!-- 4. ألبوم الذكريات -->
+  <div id="tab-album" class="tab-content">
+    <div class="card member-only hidden">
+      <h3>📸 ارفع صورة للذكريات</h3>
+      <select id="photoUploader"></select>
+      <input type="text" id="photoCaption" placeholder="اكتب تعليق حلو على الصورة...">
+      <input type="file" id="photoFile" accept="image/*">
+      <button class="btn" onclick="uploadPhoto()">رفع الصورة</button>
+    </div>
+    <div id="albumFeed"></div>
+  </div>
+
+  <!-- 5. الأرشيف والإدارة -->
+  <div id="tab-admin" class="tab-content">
+    <div class="card">
+      <h3>🏅 لوحة الشرف والعار (أرشيف الأسابيع)</h3>
+      <div id="archiveList"></div>
+    </div>
+
+    <div class="card admin-only hidden">
+      <h3>👥 إدارة قائمة الشلة</h3>
+      <div class="row-flex">
+        <input type="text" id="newMemberName" placeholder="اسم الصاحب الجديد" style="margin:0;">
+        <button class="btn" style="width:auto; margin:0;" onclick="addMember()">إضافة</button>
+      </div>
+      <div id="membersManage" class="chips" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card admin-only hidden">
+      <h3>☕ إدارة منيو القهوة</h3>
+      <div class="row-flex">
+        <input type="text" id="newItemName" placeholder="المشروب" style="margin:0;">
+        <input type="number" id="newItemPrice" placeholder="السعر" style="width:90px; margin:0;">
+        <button class="btn" style="width:auto; margin:0;" onclick="addMenu()">إضافة</button>
+      </div>
+      <div id="menuManage" style="margin-top:10px;"></div>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button class="active" onclick="switchTab('cafe', this)"><span>☕</span>القعدة</button>
+  <button onclick="switchTab('domino', this)"><span>🎲</span>الدومينو</button>
+  <button onclick="switchTab('chat', this)"><span>💬</span>الشات</button>
+  <button onclick="switchTab('album', this)"><span>📸</span>الألبوم</button>
+  <button onclick="switchTab('admin', this)"><span>🏆</span>الأرشيف</button>
+</nav>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbwGQkjoX_NUe8ZFr_w0vFqFvnV6jaBtkegtAXCJ0WeuSuJMw6SPdyjY-VAYy4jF6OeiYg/exec"; // <--- ضع رابط التطبيق هنا بين علامتي التنصيص
+  let appData = { members: [], menu: [], session: [], matches: [], archive: [], album: [], chat: [], attendees: [], tip: 0 };
+  let userPin = localStorage.getItem("bahloul_pin") || "";
+  let userRole = localStorage.getItem("bahloul_role") || "viewer";
+  let currentUser = localStorage.getItem("bahloul_user") || "";
+  let chatTimer = null;
+
+  function esc(str) {
+    return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
+  }
+
+  async function apiCall(payload = null, silent = false) {
+    if (!silent) document.getElementById("loader").classList.remove("hidden");
+    try {
+      const opts = payload ? { method: "POST", body: JSON.stringify({ ...payload, pin: userPin }) } : { method: "GET" };
+      const res = await fetch(API_URL, opts);
+      const data = await res.json();
+      if (data.error) { if (!silent) alert(data.error); return null; }
+      if (!payload || payload.action !== "login") {
+        appData = data;
+        if (silent) renderChat();
+        else renderAll();
+      }
+      return data;
+    } catch (e) { if (!silent) alert("خطأ في الاتصال بالإنترنت"); return null; }
+    finally { if (!silent) document.getElementById("loader").classList.add("hidden"); }
+  }
+
+  // --- إدارة الدخول والهوية ---
+  function openLoginModal() {
+    const sel = document.getElementById("loginName");
+    sel.innerHTML = appData.members.map(m => `<option value="${esc(m)}" ${m === currentUser ? 'selected' : ''}>${esc(m)}</option>`).join("");
+    document.getElementById("loginPin").value = userPin;
+    document.getElementById("loginModal").classList.remove("hidden");
+  }
+  function closeLoginModal() {
+    document.getElementById("loginModal").classList.add("hidden");
+  }
+  async function submitLogin() {
+    const pin = document.getElementById("loginPin").value.trim();
+    const name = document.getElementById("loginName").value;
+    if (!pin) return alert("اكتب الرقم السري أولاً");
+    userPin = pin;
+    const res = await apiCall({ action: "login" });
+    if (res && res.role) {
+      userRole = res.role;
+      currentUser = name;
+      localStorage.setItem("bahloul_pin", userPin);
+      localStorage.setItem("bahloul_role", userRole);
+      localStorage.setItem("bahloul_user", currentUser);
+      closeLoginModal();
+      renderAll();
+      alert(userRole === "admin" ? `أهلاً بك يا أدمن (${currentUser}) 👑` : `منور يا ${currentUser} في شلة بهلول ❤️`);
+    }
+  }
+  function logout() {
+    userPin = ""; userRole = "viewer"; currentUser = "";
+    localStorage.clear();
+    closeLoginModal();
+    renderAll();
+  }
+
+  function updateRoleUI() {
+    const badge = document.getElementById("roleBadge");
+    badge.className = "badge " + (userRole === "admin" ? "admin" : userRole === "member" ? "member" : "");
+    badge.innerText = userRole === "admin"
+      ? `${currentUser || 'أدمن'} 👑`
+      : userRole === "member"
+      ? `${currentUser || 'عضو'} ❤️`
+      : "دخول (مشاهد)";
+
+    document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", userRole !== "admin"));
+    document.querySelectorAll(".member-only").forEach(el => el.classList.toggle("hidden", userRole === "viewer"));
+    document.getElementById("selfOrderCard").classList.toggle("hidden", userRole !== "member");
+    document.getElementById("selfOrderName").innerText = currentUser ? `(${currentUser})` : "";
+    document.getElementById("chatViewerNote").classList.toggle("hidden", userRole !== "viewer");
+  }
+
+  function switchTab(id, btn) {
+    document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + id).classList.add("active");
+    btn.classList.add("active");
+
+    if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
+    if (id === "chat") {
+      renderChat(true);
+      chatTimer = setInterval(refreshChatSilent, 15000);
+    }
+  }
+
+  function renderAll() {
+    updateRoleUI();
+    renderCafe();
+    renderDomino();
+    renderChat();
+    renderAlbum();
+    renderAdmin();
+  }
+
+  // --- 1. القعدة ---
+  function renderCafe() {
+    const attDiv = document.getElementById("attendeesChips");
+    attDiv.innerHTML = appData.members.map(m => 
+      `<div class="chip ${appData.attendees.includes(m) ? 'selected' : ''}" onclick="toggleAttendee('${esc(m)}')">${esc(m)}</div>`
+    ).join("");
+
+    const activeList = appData.attendees.length ? appData.attendees : appData.members;
+    document.getElementById("orderMember").innerHTML = activeList.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+    document.getElementById("orderItem").innerHTML = appData.menu.map(i => `<option value="${esc(i.name)}|${i.price}">${esc(i.name)} (${i.price} ج)</option>`).join("");
+    document.getElementById("selfOrderItem").innerHTML = appData.menu.map(i => `<option value="${esc(i.id)}">${esc(i.name)} (${i.price} ج)</option>`).join("");
+    document.getElementById("tipInput").value = appData.tip || "";
+
+    let totals = {};
+    activeList.forEach(m => totals[m] = 0);
+    let sharedTotal = 0;
+    let grand = Number(appData.tip || 0);
+
+    appData.session.forEach(o => {
+      grand += o.price;
+      if (o.member === "الكل (مشترك)") sharedTotal += o.price;
+      else totals[o.member] = (totals[o.member] || 0) + o.price;
+    });
+
+    const billMembers = Object.keys(totals);
+    const perPersonExtra = billMembers.length ? (sharedTotal + Number(appData.tip || 0)) / billMembers.length : 0;
+    document.getElementById("grandTotal").innerText = grand + " ج";
+
+    document.getElementById("billsSummary").innerHTML = `<table>
+      <tr><th>الاسم</th><th>حسابه</th></tr>
+      ${billMembers.map(m => `<tr><td>${esc(m)}</td><td style="color:var(--accent);font-weight:bold">${Math.ceil(totals[m] + perPersonExtra)} ج</td></tr>`).join("")}
+    </table>`;
+
+    document.getElementById("ordersList").innerHTML = appData.session.length ? appData.session.map(o => `
+      <div class="row-flex" style="justify-content:space-between; padding:6px 0; border-bottom:1px solid #334155; font-size:0.85rem;">
+        <div><b>${esc(o.member)}</b> - ${esc(o.item)} (${o.price} ج) <span style="color:var(--muted);font-size:0.7rem">${esc(o.time)}</span></div>
+        ${userRole === 'admin' ? `<div class="row-flex">
+          <button style="background:#334155;color:#fff;border:none;padding:3px 6px;border-radius:5px;" onclick="transferOrder('${esc(o.id)}')">تحويل</button>
+          <button style="background:var(--danger);color:#fff;border:none;padding:3px 6px;border-radius:5px;" onclick="apiCall({action:'deleteOrder',id:'${esc(o.id)}'})">✕</button>
+        </div>` : ''}
+      </div>`).join("") : "<p style='color:var(--muted);font-size:0.85rem'>لا توجد طلبات مسجلة حالياً.</p>";
+  }
+
+  function toggleAttendee(m) {
+    let list = [...appData.attendees];
+    if (list.includes(m)) list = list.filter(x => x !== m);
+    else list.push(m);
+    apiCall({ action: "updateAttendees", attendees: list });
+  }
+  function addOrder(isShared) {
+    const [item, price] = document.getElementById("orderItem").value.split("|");
+    const member = isShared ? "الكل (مشترك)" : document.getElementById("orderMember").value;
+    apiCall({ action: "addOrder", member, item, price });
+  }
+  function addSelfOrder() {
+    if (!currentUser) return openLoginModal();
+    const itemId = document.getElementById("selfOrderItem").value;
+    if (!itemId) return;
+    apiCall({ action: "addSelfOrder", member: currentUser, itemId });
+  }
+  function transferOrder(id) {
+    const newMember = prompt("تحويل الحساب لمين؟ اكتب الاسم بالضبط:\n" + appData.members.join(" - "));
+    if (newMember) apiCall({ action: "transferOrder", id, newMember });
+  }
+  function saveTip() { apiCall({ action: "updateTip", tip: document.getElementById("tipInput").value }); }
+  function resetSession() { if (confirm("تصفير حساب القعدة وبدء قعدة جديدة؟")) apiCall({ action: "resetSession" }); }
+
+  // --- 2. الدومينو ---
+  function toggleMatchType() {
+    const isSingle = document.getElementById("matchType").value === "single";
+    document.getElementById("singleInputs").classList.toggle("hidden", !isSingle);
+    document.getElementById("doubleInputs").classList.toggle("hidden", isSingle);
+  }
+
+  function calcStandings(type) {
+    let stats = {};
+    appData.matches.filter(m => m.type === type).forEach(m => {
+      [m.side1, m.side2].forEach(s => { if (!stats[s]) stats[s] = { name: s, p: 0, w: 0, d: 0, pts: 0 }; });
+      stats[m.side1].p++; stats[m.side2].p++;
+      if (m.result == "1") { stats[m.side1].w++; stats[m.side1].pts += 3; }
+      else if (m.result == "2") { stats[m.side2].w++; stats[m.side2].pts += 3; }
+      else { stats[m.side1].d++; stats[m.side1].pts += 1; stats[m.side2].d++; stats[m.side2].pts += 1; }
+    });
+    return Object.values(stats).sort((a, b) => b.pts - a.pts || b.w - a.w);
+  }
+
+  function renderDomino() {
+    const opts = appData.members.map(m => `<option value="${esc(m)}" ${m === currentUser ? 'selected' : ''}>${esc(m)}</option>`).join("");
+    ["sP1", "sP2", "dT1P1", "dT1P2", "dT2P1", "dT2P2", "photoUploader"].forEach(id => document.getElementById(id).innerHTML = opts);
+
+    const sTable = calcStandings("single");
+    document.getElementById("singleTable").innerHTML = sTable.map(r => `<tr><td>${esc(r.name)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td style="color:var(--accent);font-weight:bold">${r.pts}</td></tr>`).join("");
+
+    const dTable = calcStandings("double");
+    document.getElementById("doubleTable").innerHTML = dTable.map(r => `<tr><td>${esc(r.name)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td style="color:var(--accent);font-weight:bold">${r.pts}</td></tr>`).join("");
+  }
+
+  function addMatch() {
+    const type = document.getElementById("matchType").value;
+    let side1, side2;
+    if (type === "single") {
+      side1 = document.getElementById("sP1").value;
+      side2 = document.getElementById("sP2").value;
+      if (side1 === side2) return alert("اختر لاعبين مختلفين!");
+    } else {
+      const p1 = document.getElementById("dT1P1").value;
+      const p2 = document.getElementById("dT1P2").value;
+      const p3 = document.getElementById("dT2P1").value;
+      const p4 = document.getElementById("dT2P2").value;
+      if (new Set([p1, p2, p3, p4]).size < 4) return alert("لا يمكن تكرار نفس اللاعب في نفس المباراة!");
+      side1 = [p1, p2].sort().join(" + ");
+      side2 = [p3, p4].sort().join(" + ");
+    }
+    apiCall({ action: "addMatch", type, side1, side2, result: document.getElementById("matchResult").value });
+  }
+
+  function closeWeek() {
+    if (!confirm("تقفيل الأسبوع وتصفير العدادات وترحيل البطل والزبون للأرشيف؟")) return;
+    const s = calcStandings("single"), d = calcStandings("double");
+    apiCall({
+      action: "closeWeek",
+      singleChamp: s.length ? s[0].name : "-",
+      singleLoser: s.length > 1 ? s[s.length - 1].name : "-",
+      doubleChamp: d.length ? d[0].name : "-",
+      doubleLoser: d.length > 1 ? d[d.length - 1].name : "-"
+    });
+  }
+
+  // --- 3. الشات ---
+  function renderChat(forceScroll = false) {
+    const box = document.getElementById("chatBox");
+    const wasAtBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+    const msgs = appData.chat || [];
+    box.innerHTML = msgs.length ? msgs.map(m => {
+      const isMine = currentUser && m.user === currentUser;
+      return `<div class="msg ${isMine ? 'mine' : 'other'}">
+        <div class="msg-meta">
+          <span>${esc(m.user)}</span>
+          <span>
+            <span class="msg-time">${esc(m.time)}</span>
+            ${userRole === 'admin' ? `<button class="msg-del" onclick="apiCall({action:'deleteChat',id:'${esc(m.id)}'})">✕</button>` : ''}
+          </span>
+        </div>
+        <div>${esc(m.text)}</div>
+      </div>`;
+    }).join("") : "<p style='color:var(--muted); text-align:center; margin:auto; font-size:0.85rem;'>ابدأ الكلام في شات بهلول! ☕</p>";
+
+    if (forceScroll || wasAtBottom) box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendChat() {
+    if (userRole === "viewer") return openLoginModal();
+    const input = document.getElementById("chatInput");
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    await apiCall({ action: "sendChat", user: currentUser || "عضو", text });
+    renderChat(true);
+  }
+
+  function refreshChatSilent() {
+    apiCall(null, true);
+  }
+
+  // --- 4. الألبوم ---
+  function uploadPhoto() {
+    const file = document.getElementById("photoFile").files[0];
+    if (!file) return alert("اختر صورة أولاً");
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxW = 900;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL("image/jpeg", 0.72);
+        apiCall({
+          action: "uploadPhoto",
+          uploader: document.getElementById("photoUploader").value,
+          caption: document.getElementById("photoCaption").value,
+          image: compressed
+        });
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderAlbum() {
+    document.getElementById("albumFeed").innerHTML = appData.album.map(p => {
+      const imgUrl = `https://lh3.googleusercontent.com/d/${p.fileId}`;
+      const dlUrl = `https://drive.google.com/uc?export=download&id=${p.fileId}`;
+      return `<div class="card photo-card">
+        <div class="row-flex" style="justify-content:space-between; margin-bottom:8px; font-size:0.8rem; color:var(--muted)">
+          <span>📸 ${esc(p.uploader)}</span><span>${esc(p.date)}</span>
+        </div>
+        <img src="${imgUrl}" loading="lazy">
+        <p style="margin-bottom:8px;">${esc(p.caption)}</p>
+        <div class="row-flex">
+          <button class="btn btn-sec" style="margin:0;" onclick="likePhoto('${esc(p.id)}')">❤️ ${p.likes}</button>
+          <a href="${dlUrl}" target="_blank" style="flex:1; text-align:center; background:#334155; color:#fff; padding:10px; border-radius:10px; text-decoration:none; font-size:0.85rem;">تحميل ⬇️</a>
+          ${userRole === 'admin' ? `<button class="btn btn-danger" style="width:auto;margin:0;" onclick="apiCall({action:'deletePhoto',id:'${esc(p.id)}'})">🗑️</button>` : ''}
+        </div>
+        <div class="comment-box">
+          ${p.comments.map(c => `<div><b>${esc(c.user)}:</b> ${esc(c.text)}</div>`).join("")}
+          ${userRole !== 'viewer' ? `<button style="background:none;border:none;color:var(--accent);margin-top:5px;cursor:pointer;" onclick="addComment('${esc(p.id)}')">+ أضف تعليق</button>` : ''}
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function likePhoto(id) {
+    if (userRole === "viewer") return alert("سجل دخول برقم الشلة أولاً عشان تعمل لايك ❤️");
+    apiCall({ action: "likePhoto", id });
+  }
+  function addComment(id) {
+    const user = currentUser || prompt("اسمك إيه؟");
+    const text = prompt("اكتب تعليقك:");
+    if (user && text) apiCall({ action: "addComment", id, user, text });
+  }
+
+  // --- 5. الأرشيف والإدارة ---
+  function renderAdmin() {
+    document.getElementById("archiveList").innerHTML = appData.archive.length ? appData.archive.map(a => `
+      <div style="padding:10px; background:#0f172a; border-radius:10px; margin-bottom:8px; font-size:0.85rem;">
+        <div style="color:var(--muted); margin-bottom:5px;">📅 أسبوع: ${esc(a.date)}</div>
+        <div>🏆 بطل الفردي: <b>${esc(a.sChamp)}</b> | 🤡 الزبون: <b>${esc(a.sLoser)}</b></div>
+        <div>🤝 أبطال الزوجي: <b>${esc(a.dChamp)}</b> | 🤡 الزبائن: <b>${esc(a.dLoser)}</b></div>
+      </div>`).join("") : "<p style='color:var(--muted);font-size:0.85rem'>مفيش أسابيع متقفلة لسه.</p>";
+
+    document.getElementById("membersManage").innerHTML = appData.members.map(m => 
+      `<div class="chip">${esc(m)} <span style="color:var(--danger);margin-right:5px;" onclick="apiCall({action:'deleteMember',name:'${esc(m)}'})">✕</span></div>`
+    ).join("");
+
+    document.getElementById("menuManage").innerHTML = appData.menu.map(i => 
+      `<div class="row-flex" style="justify-content:space-between; padding:6px 0; border-bottom:1px solid #334155;">
+        <span>${esc(i.name)} - ${i.price} ج</span>
+        <button style="background:var(--danger);color:#fff;border:none;padding:3px 8px;border-radius:5px;" onclick="apiCall({action:'deleteMenu',id:'${esc(i.id)}'})">حذف</button>
+      </div>`
+    ).join("");
+  }
+
+  function addMember() {
+    const name = document.getElementById("newMemberName").value.trim();
+    if (name) { document.getElementById("newMemberName").value = ""; apiCall({ action: "addMember", name }); }
+  }
+  function addMenu() {
+    const name = document.getElementById("newItemName").value.trim();
+    const price = document.getElementById("newItemPrice").value;
+    if (name && price) { document.getElementById("newItemName").value = ""; document.getElementById("newItemPrice").value = ""; apiCall({ action: "addMenu", name, price }); }
+  }
+
+  apiCall();
+</script>
+</body>
+</html>
