@@ -727,6 +727,27 @@
     if (name && price) { document.getElementById("newItemName").value = ""; document.getElementById("newItemPrice").value = ""; apiCall({ action: "addMenu", name, price }); }
   }
 
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    const installBtn = document.createElement('button');
+    installBtn.innerText = '📲 تثبيت بهلول على الموبايل';
+    installBtn.className = 'btn btn-success';
+    installBtn.style.cssText = 'position:fixed; bottom:70px; left:15px; right:15px; width:auto; z-index:200; box-shadow:0 4px 15px rgba(0,0,0,0.5);';
+    installBtn.onclick = async () => {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') installBtn.remove();
+      deferredPrompt = null;
+    };
+    document.body.appendChild(installBtn);
+  });
+
   apiCall();
 </script>
 </body>
