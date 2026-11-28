@@ -36,7 +36,7 @@
     .chip.clickable { cursor: pointer; }
     .chip.selected { background: var(--accent); color: #000; font-weight: bold; }
     .chip.present { background: #065f46; border: 1px solid var(--success); color: #fff; font-weight: bold; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
     th, td { padding: 7px 4px; text-align: right; border-bottom: 1px solid #334155; }
     th { color: var(--muted); }
     .row-flex { display: flex; gap: 8px; align-items: center; }
@@ -45,11 +45,14 @@
     .comment-box { background: #0f172a; padding: 8px; border-radius: 8px; margin-top: 8px; font-size: 0.8rem; }
     #loader { position: fixed; inset: 0; background: rgba(15,23,42,0.8); display: flex; justify-content: center; align-items: center; z-index: 999; font-weight: bold; color: var(--accent); }
     
-    /* بانر المباريات الجارية */
-    .live-banner { background: linear-gradient(135deg, #451a03, #1e293b); border: 1px solid var(--accent); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
-    .live-banner.overdue { border-color: var(--danger); background: linear-gradient(135deg, #450a0a, #1e293b); }
-    .live-badge { display: inline-block; background: var(--danger); color: #fff; font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; font-weight: bold; margin-bottom: 6px; }
-    .overdue-alert { color: #fca5a5; font-size: 0.8rem; font-weight: bold; margin: 6px 0; }
+    /* هيدر وبانر المباريات الجارية */
+    .live-header-box { background: #1e293b; border: 1px solid #475569; border-radius: 14px; padding: 12px; margin-bottom: 15px; }
+    .live-header-title { font-size: 0.9rem; font-weight: bold; color: var(--accent); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .live-banner { background: linear-gradient(135deg, #451a03, #0f172a); border: 1px solid var(--accent); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+    .live-banner:last-child { margin-bottom: 0; }
+    .live-banner.overdue { border-color: var(--danger); background: linear-gradient(135deg, #450a0a, #0f172a); }
+    .live-badge { display: inline-block; background: var(--danger); color: #fff; font-size: 0.68rem; padding: 2px 8px; border-radius: 10px; font-weight: bold; }
+    .overdue-alert { color: #fca5a5; font-size: 0.78rem; font-weight: bold; margin: 6px 0; }
 
     /* شريط الإشعارات */
     #toastContainer { position: fixed; top: 64px; left: 12px; right: 12px; max-width: 576px; margin: auto; z-index: 900; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
@@ -124,9 +127,6 @@
 </header>
 
 <div class="container">
-  <!-- بانر المباريات الجارية يظهر للكل في أعلى التطبيق -->
-  <div id="globalLiveMatches"></div>
-
   <!-- 1. المشاريب -->
   <div id="tab-cafe" class="tab-content active">
     <div id="checkInCard" class="card hidden">
@@ -136,7 +136,6 @@
       </div>
     </div>
 
-    <!-- قائمة الحضور ظاهرة للكل -->
     <div class="card">
       <h3>👥 مين حاضر على القهوة؟ <span id="attendeesCount" style="color:var(--success); font-size:0.85rem;">0</span></h3>
       <div id="attendeesPublicView" class="chips"></div>
@@ -178,9 +177,39 @@
     </div>
   </div>
 
-  <!-- 2. دوري الدومينو -->
+  <!-- 2. دوري الدومينو (هيدر المباريات الجارية -> ترتيب اللاعبين -> سجل نتائج المباريات -> بدء مباراة -> الأبطال والبهاليل) -->
   <div id="tab-domino" class="tab-content">
-    <!-- بدء مباراة جديدة (متاح لكل الأعضاء والأدمن) -->
+    <!-- هيدر المباريات الجارية في أعلى الدومينو -->
+    <div id="dominoLiveHeader"></div>
+
+    <!-- 1. جدول ترتيب اللاعبين (أول حاجة في الصفحة) -->
+    <div class="card">
+      <h3>🏆 ترتيب اللاعبين <span style="font-size:0.68rem; color:var(--muted);">عادي ±2 | سخن ±3</span></h3>
+      <table>
+        <thead><tr><th>اللاعب</th><th>لعب</th><th>فوز</th><th>4 سخن 🔥</th><th>ت</th><th>خ</th><th>نقط</th></tr></thead>
+        <tbody id="doublePlayerTable"></tbody>
+      </table>
+    </div>
+
+    <!-- 2. سجل نتائج المباريات (بدل جدول الفرق) -->
+    <div class="card">
+      <h3>📋 سجل نتائج المباريات</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>التاريخ والوقت</th>
+              <th>المباراة</th>
+              <th>النتيجة</th>
+              <th>النوع</th>
+            </tr>
+          </thead>
+          <tbody id="matchResultsTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. بدء مباراة جديدة -->
     <div class="card member-only hidden">
       <h3>⏱️ بدء مباراة دومينو جديدة (زوجي)</h3>
       <div style="font-size:0.8rem; color:var(--muted); margin-bottom:4px;">الفريق الأول:</div>
@@ -191,24 +220,9 @@
       <button class="btn" onclick="startMatch()">بدء المباراة الآن 🔥</button>
     </div>
 
-    <div class="card">
-      <h3>🤝 ترتيب الفرق الزوجية <span style="font-size:0.68rem; color:var(--muted);">عادي ±2 | سخن ±3</span></h3>
-      <table>
-        <thead><tr><th>الفريق</th><th>لعب</th><th>فوز</th><th>4 سخن 🔥</th><th>ت</th><th>خ</th><th>نقط</th></tr></thead>
-        <tbody id="doubleTeamTable"></tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <h3>🏆 ترتيب اللاعبين (نقاط الزوجي)</h3>
-      <table>
-        <thead><tr><th>اللاعب</th><th>لعب</th><th>فوز</th><th>4 سخن 🔥</th><th>ت</th><th>خ</th><th>نقط</th></tr></thead>
-        <tbody id="doublePlayerTable"></tbody>
-      </table>
-    </div>
-
     <button class="btn btn-danger admin-only hidden" style="margin-bottom:15px;" onclick="closeWeek()">🏁 تقفيل الأسبوع وترحيل للأبطال والبهاليل</button>
 
+    <!-- 4. الأبطال والبهاليل -->
     <div class="card">
       <h3>🏅 الأبطال والبهاليل (أرشيف الأسابيع)</h3>
       <div id="archiveList"></div>
@@ -285,7 +299,10 @@
 
 <nav>
   <button class="active" onclick="switchTab('cafe', this)"><span class="ico">☕</span>المشاريب</button>
-  <button onclick="switchTab('domino', this)"><span class="ico">🎲</span>الدومينو</button>
+  <button onclick="switchTab('domino', this)">
+    <span class="ico">🎲</span>الدومينو
+    <span id="liveDominoBadge" class="nav-dot hidden">0</span>
+  </button>
   <button onclick="switchTab('chat', this)">
     <span class="ico">💬</span>الشات
     <span id="chatBadge" class="nav-dot hidden">0</span>
@@ -336,6 +353,7 @@
           renderLiveMatches();
           if (activeTab === "chat") renderChat();
           if (activeTab === "cafe") renderCafe();
+          if (activeTab === "domino") renderDomino();
         } else {
           renderAll();
         }
@@ -353,7 +371,6 @@
     }
     knownAttendees = [...newAtt];
 
-    // تذكير المباريات التي مر عليها ساعتين
     const twoHoursMs = 2 * 60 * 60 * 1000;
     const now = Date.now();
     (newData.activeMatches || []).forEach(m => {
@@ -478,36 +495,61 @@
     renderAdmin();
   }
 
-  // --- المباريات الجارية (تظهر للكل) ---
+  // --- هيدر المباريات الجارية (أعلى صفحة الدومينو + عداد على التبويب) ---
   function renderLiveMatches() {
     const list = appData.activeMatches || [];
-    const container = document.getElementById("globalLiveMatches");
-    if (!list.length) { container.innerHTML = ""; return; }
+    const headerBox = document.getElementById("dominoLiveHeader");
+    const liveBadge = document.getElementById("liveDominoBadge");
+
+    if (list.length > 0) {
+      liveBadge.innerText = list.length;
+      liveBadge.classList.remove("hidden");
+    } else {
+      liveBadge.classList.add("hidden");
+    }
+
+    if (!list.length) {
+      headerBox.innerHTML = `<div class="live-header-box" style="padding:10px 14px;">
+        <div class="live-header-title" style="margin:0;">
+          <span>🔴 المباريات الجارية الآن</span>
+          <span style="color:var(--muted); font-size:0.78rem;">لا توجد مباريات جارية حالياً</span>
+        </div>
+      </div>`;
+      return;
+    }
 
     const twoHoursMs = 2 * 60 * 60 * 1000;
     const now = Date.now();
 
-    container.innerHTML = list.map(m => {
+    const cardsHtml = list.map(m => {
       const elapsedMin = Math.max(0, Math.floor((now - m.startTime) / 60000));
       const isOverdue = (now - m.startTime) >= twoHoursMs;
       const canControl = (userRole === "admin") || (userRole === "member" && currentUser === m.startedBy);
       const startStr = new Date(m.startTime).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
 
       return `<div class="live-banner ${isOverdue ? 'overdue' : ''}">
-        <div class="row-flex" style="justify-content:space-between;">
-          <span class="live-badge">🔴 مباراة جارية الآن</span>
-          <span style="font-size:0.75rem; color:var(--muted);">بدأت ${startStr} (منذ ${elapsedMin} د)</span>
+        <div class="row-flex" style="justify-content:space-between; margin-bottom:4px;">
+          <span class="live-badge">مباراة جارية</span>
+          <span style="font-size:0.72rem; color:var(--muted);">بدأت ${startStr} (منذ ${elapsedMin} د)</span>
         </div>
-        <div style="font-size:0.95rem; font-weight:bold; text-align:center; margin:6px 0;">
+        <div style="font-size:0.92rem; font-weight:bold; text-align:center; margin:5px 0;">
           ${esc(m.side1)} <span style="color:var(--accent); margin:0 6px;">🆚</span> ${esc(m.side2)}
         </div>
         ${isOverdue ? `<div class="overdue-alert">⏰ عدى أكتر من ساعتين على المباراة! سجّل النتيجة الآن.</div>` : ''}
         ${canControl ? `<div class="row-flex" style="margin-top:8px;">
-          <button class="btn" style="margin:0; padding:7px;" onclick="openFinishModal('${esc(m.id)}')">تسجيل النتيجة 🏁</button>
-          <button class="btn btn-danger" style="width:auto; margin:0; padding:7px 12px;" onclick="cancelActiveMatch('${esc(m.id)}')">إلغاء</button>
+          <button class="btn" style="margin:0; padding:6px; font-size:0.82rem;" onclick="openFinishModal('${esc(m.id)}')">تسجيل النتيجة 🏁</button>
+          <button class="btn btn-danger" style="width:auto; margin:0; padding:6px 10px; font-size:0.82rem;" onclick="cancelActiveMatch('${esc(m.id)}')">إلغاء</button>
         </div>` : ''}
       </div>`;
     }).join("");
+
+    headerBox.innerHTML = `<div class="live-header-box">
+      <div class="live-header-title">
+        <span>🔴 المباريات الجارية الآن</span>
+        <span style="color:var(--success); font-size:0.8rem;">${list.length} مباراة شغالة</span>
+      </div>
+      ${cardsHtml}
+    </div>`;
   }
 
   function startMatch() {
@@ -561,12 +603,10 @@
     const validAttendees = (appData.attendees || []).filter(m => appData.members.includes(m));
     document.getElementById("attendeesCount").innerText = `${validAttendees.length} حاضر`;
 
-    // عرض الحضور للكل
     document.getElementById("attendeesPublicView").innerHTML = validAttendees.length
       ? validAttendees.map(m => `<div class="chip present">☕ ${esc(m)}</div>`).join("")
       : "<span style='color:var(--muted); font-size:0.85rem;'>مفيش حد سجل حضور لسه.</span>";
 
-    // أزرار تعديل الحضور للأدمن
     document.getElementById("attendeesChips").innerHTML = appData.members.map(m => 
       `<div class="chip clickable ${validAttendees.includes(m) ? 'selected' : ''}" onclick="toggleAttendee('${esc(m)}')">${esc(m)}</div>`
     ).join("");
@@ -635,7 +675,7 @@
   function saveTip() { apiCall({ action: "updateTip", tip: document.getElementById("tipInput").value }); }
   function resetSession() { if (confirm("تصفير حساب القعدة وبدء قعدة جديدة؟")) apiCall({ action: "resetSession" }); }
 
-  // --- 2. الدومينو (حساب 4 عادي ±2 / 4 سخن ±3 / تعادل +1) ---
+  // --- 2. الدومينو (ترتيب اللاعبين + سجل النتائج) ---
   function calcDoubleStandings() {
     let teamStats = {};
     let playerStats = {};
@@ -689,21 +729,43 @@
     const opts = appData.members.map(m => `<option value="${esc(m)}" ${m === currentUser ? 'selected' : ''}>${esc(m)}</option>`).join("");
     ["dT1P1", "dT1P2", "dT2P1", "dT2P2", "photoUploader"].forEach(id => document.getElementById(id).innerHTML = opts);
 
-    const { teams, players } = calcDoubleStandings();
+    const { players } = calcDoubleStandings();
 
-    document.getElementById("doubleTeamTable").innerHTML = teams.length
-      ? teams.map(r => `<tr><td>${esc(r.name)}</td><td>${r.p}</td><td>${r.w}</td><td style="color:#fb923c;font-weight:bold">${r.hot}</td><td>${r.d}</td><td>${r.l}</td><td style="color:${r.pts < 0 ? 'var(--danger)' : 'var(--accent)'};font-weight:bold">${r.pts}</td></tr>`).join("")
-      : "<tr><td colspan='7' style='color:var(--muted);text-align:center'>لا توجد مباريات مسجلة هذا الأسبوع</td></tr>";
-
+    // 1. جدول ترتيب اللاعبين
     document.getElementById("doublePlayerTable").innerHTML = players.length
-      ? players.map(r => `<tr><td>${esc(r.name)}</td><td>${r.p}</td><td>${r.w}</td><td style="color:#fb923c;font-weight:bold">${r.hot}</td><td>${r.d}</td><td>${r.l}</td><td style="color:${r.pts < 0 ? 'var(--danger)' : 'var(--accent)'};font-weight:bold">${r.pts}</td></tr>`).join("")
+      ? players.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${r.p}</td><td>${r.w}</td><td style="color:#fb923c;font-weight:bold">${r.hot}</td><td>${r.d}</td><td>${r.l}</td><td style="color:${r.pts < 0 ? 'var(--danger)' : 'var(--accent)'};font-weight:bold">${r.pts}</td></tr>`).join("")
       : "<tr><td colspan='7' style='color:var(--muted);text-align:center'>لا توجد مباريات مسجلة هذا الأسبوع</td></tr>";
 
+    // 2. سجل نتائج المباريات (الأحدث أولاً)
+    const doubleMatches = appData.matches.filter(m => m.type === "double").slice().reverse();
+    document.getElementById("matchResultsTable").innerHTML = doubleMatches.length
+      ? doubleMatches.map(m => {
+          let resultText = "تعادل";
+          if (m.result == "1") resultText = `فوز (${m.side1})`;
+          else if (m.result == "2") resultText = `فوز (${m.side2})`;
+
+          let typeBadge = "تعادل";
+          if (m.result != "0") {
+            typeBadge = m.winType === "hot"
+              ? `<span style="color:#fb923c;font-weight:bold">4 سخن 🔥</span>`
+              : `<span style="color:var(--success)">4 عادي</span>`;
+          }
+
+          return `<tr>
+            <td style="color:var(--muted); font-size:0.72rem; white-space:nowrap;">${esc(m.date)}</td>
+            <td><b>${esc(m.side1)}</b> <span style="color:var(--accent)">ضد</span> <b>${esc(m.side2)}</b></td>
+            <td style="color:var(--accent); font-weight:bold;">${esc(resultText)}</td>
+            <td style="white-space:nowrap;">${typeBadge}</td>
+          </tr>`;
+        }).join("")
+      : "<tr><td colspan='4' style='color:var(--muted);text-align:center'>لا توجد نتائج مسجلة هذا الأسبوع</td></tr>";
+
+    // 3. الأبطال والبهاليل
     document.getElementById("archiveList").innerHTML = appData.archive.length ? appData.archive.map(a => `
       <div style="padding:10px; background:#0f172a; border-radius:10px; margin-bottom:8px; font-size:0.85rem;">
         <div style="color:var(--muted); margin-bottom:5px;">📅 أسبوع: ${esc(a.date)}</div>
-        <div>🤝 أبطال الزوجي: <b>${esc(a.dChamp)}</b> | 🤡 البهاليل: <b>${esc(a.dLoser)}</b></div>
-        ${a.sChamp && a.sChamp !== '-' ? `<div>🏆 نجم الأسبوع: <b>${esc(a.sChamp)}</b> | 🤡 بهلول الأسبوع: <b>${esc(a.sLoser)}</b></div>` : ''}
+        <div>🏆 بطل الأسبوع: <b>${esc(a.sChamp)}</b> | 🤡 بهلول الأسبوع: <b>${esc(a.sLoser)}</b></div>
+        ${a.dChamp && a.dChamp !== '-' ? `<div>🤝 أبطال الزوجي: <b>${esc(a.dChamp)}</b> | 🤡 البهاليل: <b>${esc(a.dLoser)}</b></div>` : ''}
       </div>`).join("") : "<p style='color:var(--muted);font-size:0.85rem'>مفيش أسابيع متقفلة لسه.</p>";
   }
 
