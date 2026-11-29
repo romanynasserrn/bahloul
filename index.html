@@ -32,7 +32,7 @@
     button.btn-success { background: var(--success); color: #000; }
     button.btn-danger { background: var(--danger); color: #fff; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
-    .chip { padding: 6px 12px; border-radius: 20px; background: #334155; font-size: 0.85rem; border: 1px solid transparent; }
+    .chip { padding: 6px 12px; border-radius: 20px; background: #334155; font-size: 0.85rem; border: 1px solid transparent; transition: background 0.15s; }
     .chip.clickable { cursor: pointer; }
     .chip.selected { background: var(--accent); color: #000; font-weight: bold; }
     .chip.present { background: #065f46; border: 1px solid var(--success); color: #fff; font-weight: bold; }
@@ -45,7 +45,6 @@
     .comment-box { background: #0f172a; padding: 8px; border-radius: 8px; margin-top: 8px; font-size: 0.8rem; }
     #loader { position: fixed; inset: 0; background: rgba(15,23,42,0.8); display: flex; justify-content: center; align-items: center; z-index: 999; font-weight: bold; color: var(--accent); }
     
-    /* هيدر وبانر المباريات الجارية */
     .live-header-box { background: #1e293b; border: 1px solid #475569; border-radius: 14px; padding: 12px; margin-bottom: 15px; }
     .live-header-title { font-size: 0.9rem; font-weight: bold; color: var(--accent); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
     .live-banner { background: linear-gradient(135deg, #451a03, #0f172a); border: 1px solid var(--accent); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
@@ -54,7 +53,6 @@
     .live-badge { display: inline-block; background: var(--danger); color: #fff; font-size: 0.68rem; padding: 2px 8px; border-radius: 10px; font-weight: bold; }
     .overdue-alert { color: #fca5a5; font-size: 0.78rem; font-weight: bold; margin: 6px 0; }
 
-    /* شريط الإشعارات */
     #toastContainer { position: fixed; top: 64px; left: 12px; right: 12px; max-width: 576px; margin: auto; z-index: 900; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
     .toast { background: #065f46; border: 1px solid var(--success); color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 0.85rem; font-weight: bold; box-shadow: 0 8px 20px rgba(0,0,0,0.45); animation: slideDown 0.3s ease; pointer-events: auto; }
     .toast.warn { background: #7f1d1d; border-color: var(--danger); }
@@ -140,7 +138,7 @@
       <h3>👥 مين حاضر على القهوة؟ <span id="attendeesCount" style="color:var(--success); font-size:0.85rem;">0</span></h3>
       <div id="attendeesPublicView" class="chips"></div>
       <div class="admin-only hidden" style="margin-top:10px; border-top:1px solid #334155; padding-top:10px;">
-        <div style="font-size:0.75rem; color:var(--muted); margin-bottom:6px;">تعديل الحضور (للأدمن):</div>
+        <div style="font-size:0.75rem; color:var(--muted); margin-bottom:6px;">تعديل الحضور (اضغط للتفعيل الفوري):</div>
         <div id="attendeesChips" class="chips"></div>
       </div>
     </div>
@@ -177,12 +175,10 @@
     </div>
   </div>
 
-  <!-- 2. دوري الدومينو (هيدر المباريات الجارية -> ترتيب اللاعبين -> سجل نتائج المباريات -> بدء مباراة -> الأبطال والبهاليل) -->
+  <!-- 2. دوري الدومينو -->
   <div id="tab-domino" class="tab-content">
-    <!-- هيدر المباريات الجارية في أعلى الدومينو -->
     <div id="dominoLiveHeader"></div>
 
-    <!-- 1. جدول ترتيب اللاعبين (أول حاجة في الصفحة) -->
     <div class="card">
       <h3>🏆 ترتيب اللاعبين <span style="font-size:0.68rem; color:var(--muted);">عادي ±2 | سخن ±3</span></h3>
       <table>
@@ -191,7 +187,6 @@
       </table>
     </div>
 
-    <!-- 2. سجل نتائج المباريات (بدل جدول الفرق) -->
     <div class="card">
       <h3>📋 سجل نتائج المباريات</h3>
       <div style="overflow-x:auto;">
@@ -209,7 +204,6 @@
       </div>
     </div>
 
-    <!-- 3. بدء مباراة جديدة -->
     <div class="card member-only hidden">
       <h3>⏱️ بدء مباراة دومينو جديدة (زوجي)</h3>
       <div style="font-size:0.8rem; color:var(--muted); margin-bottom:4px;">الفريق الأول:</div>
@@ -222,7 +216,6 @@
 
     <button class="btn btn-danger admin-only hidden" style="margin-bottom:15px;" onclick="closeWeek()">🏁 تقفيل الأسبوع وترحيل للأبطال والبهاليل</button>
 
-    <!-- 4. الأبطال والبهاليل -->
     <div class="card">
       <h3>🏅 الأبطال والبهاليل (أرشيف الأسابيع)</h3>
       <div id="archiveList"></div>
@@ -326,6 +319,11 @@
   let remindedMatches = new Set();
   let currentFinishingMatchId = null;
 
+  // متغيرات لمنع إعادة بناء القوائم والصور بدون داعي (لإلغاء اللاج)
+  let lastMembersKey = "";
+  let lastAlbumKey = "";
+  let isSyncing = false;
+
   function esc(str) {
     return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
   }
@@ -340,7 +338,10 @@
   }
 
   async function apiCall(payload = null, silent = false) {
-    if (!silent) document.getElementById("loader").classList.remove("hidden");
+    if (silent && isSyncing) return null;
+    if (silent) isSyncing = true;
+    else document.getElementById("loader").classList.remove("hidden");
+
     try {
       const opts = payload ? { method: "POST", body: JSON.stringify({ ...payload, pin: userPin }) } : { method: "GET" };
       const res = await fetch(API_URL, opts);
@@ -360,7 +361,10 @@
       }
       return data;
     } catch (e) { if (!silent) alert("خطأ في الاتصال بالإنترنت"); return null; }
-    finally { if (!silent) document.getElementById("loader").classList.add("hidden"); }
+    finally {
+      if (silent) isSyncing = false;
+      else document.getElementById("loader").classList.add("hidden");
+    }
   }
 
   function processIncomingNotifications(newData, isBackgroundPoll) {
@@ -411,7 +415,7 @@
   }
 
   function pollUpdates() { apiCall(null, true); }
-  setInterval(pollUpdates, 12000);
+  setInterval(pollUpdates, 18000);
 
   // --- الدخول ---
   function openLoginModal() {
@@ -462,8 +466,9 @@
     document.getElementById("selfOrderName").innerText = currentUser ? `(${currentUser})` : "";
     document.getElementById("chatViewerNote").classList.toggle("hidden", userRole !== "viewer");
 
-    const isCheckedIn = currentUser && appData.attendees.includes(currentUser);
-    document.getElementById("checkInCard").classList.toggle("hidden", userRole !== "member" || isCheckedIn);
+    // إظهار زر "أنا وصلت القهوة" للأدمن والأعضاء طالما لم يسجل حضوره بعد
+    const isCheckedIn = currentUser && (appData.attendees || []).includes(currentUser);
+    document.getElementById("checkInCard").classList.toggle("hidden", userRole === "viewer" || !currentUser || isCheckedIn);
   }
 
   function switchTab(id, btn) {
@@ -485,8 +490,32 @@
     }
   }
 
+  // تحديث قوائم اختيار اللاعبين فقط عند تغير أسماء الشلة مع الحفاظ على الاختيار الحالي
+  function syncMemberDropdowns() {
+    const newKey = JSON.stringify(appData.members || []);
+    if (newKey === lastMembersKey) return;
+    lastMembersKey = newKey;
+
+    const members = appData.members || [];
+    const ids = ["dT1P1", "dT1P2", "dT2P1", "dT2P2", "photoUploader"];
+    ids.forEach((id, idx) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prevVal = el.value;
+      el.innerHTML = members.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+      if (prevVal && members.includes(prevVal)) {
+        el.value = prevVal;
+      } else if (id === "photoUploader" && currentUser && members.includes(currentUser)) {
+        el.value = currentUser;
+      } else if (members.length > idx && id.startsWith("dT")) {
+        el.value = members[idx];
+      }
+    });
+  }
+
   function renderAll() {
     updateRoleUI();
+    syncMemberDropdowns();
     renderLiveMatches();
     renderCafe();
     renderDomino();
@@ -495,7 +524,7 @@
     renderAdmin();
   }
 
-  // --- هيدر المباريات الجارية (أعلى صفحة الدومينو + عداد على التبويب) ---
+  // --- هيدر المباريات الجارية (تسجيل النتيجة متاح لأي عضو) ---
   function renderLiveMatches() {
     const list = appData.activeMatches || [];
     const headerBox = document.getElementById("dominoLiveHeader");
@@ -520,11 +549,11 @@
 
     const twoHoursMs = 2 * 60 * 60 * 1000;
     const now = Date.now();
+    const canFinish = (userRole !== "viewer");
 
     const cardsHtml = list.map(m => {
       const elapsedMin = Math.max(0, Math.floor((now - m.startTime) / 60000));
       const isOverdue = (now - m.startTime) >= twoHoursMs;
-      const canControl = (userRole === "admin") || (userRole === "member" && currentUser === m.startedBy);
       const startStr = new Date(m.startTime).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
 
       return `<div class="live-banner ${isOverdue ? 'overdue' : ''}">
@@ -536,7 +565,7 @@
           ${esc(m.side1)} <span style="color:var(--accent); margin:0 6px;">🆚</span> ${esc(m.side2)}
         </div>
         ${isOverdue ? `<div class="overdue-alert">⏰ عدى أكتر من ساعتين على المباراة! سجّل النتيجة الآن.</div>` : ''}
-        ${canControl ? `<div class="row-flex" style="margin-top:8px;">
+        ${canFinish ? `<div class="row-flex" style="margin-top:8px;">
           <button class="btn" style="margin:0; padding:6px; font-size:0.82rem;" onclick="openFinishModal('${esc(m.id)}')">تسجيل النتيجة 🏁</button>
           <button class="btn btn-danger" style="width:auto; margin:0; padding:6px 10px; font-size:0.82rem;" onclick="cancelActiveMatch('${esc(m.id)}')">إلغاء</button>
         </div>` : ''}
@@ -598,7 +627,7 @@
     }
   }
 
-  // --- 1. المشاريب ---
+  // --- 1. المشاريب (تحديث فوري للحضور بدون تحميل) ---
   function renderCafe() {
     const validAttendees = (appData.attendees || []).filter(m => appData.members.includes(m));
     document.getElementById("attendeesCount").innerText = `${validAttendees.length} حاضر`;
@@ -612,9 +641,21 @@
     ).join("");
 
     const activeList = validAttendees.length ? validAttendees : appData.members;
-    document.getElementById("orderMember").innerHTML = activeList.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
-    document.getElementById("orderItem").innerHTML = appData.menu.map(i => `<option value="${esc(i.name)}|${i.price}">${esc(i.name)} (${i.price} ج)</option>`).join("");
-    document.getElementById("selfOrderItem").innerHTML = appData.menu.map(i => `<option value="${esc(i.id)}">${esc(i.name)} (${i.price} ج)</option>`).join("");
+    const orderMemberSel = document.getElementById("orderMember");
+    const prevOrderMember = orderMemberSel.value;
+    orderMemberSel.innerHTML = activeList.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+    if (prevOrderMember && activeList.includes(prevOrderMember)) orderMemberSel.value = prevOrderMember;
+
+    const orderItemSel = document.getElementById("orderItem");
+    const prevOrderItem = orderItemSel.value;
+    orderItemSel.innerHTML = appData.menu.map(i => `<option value="${esc(i.name)}|${i.price}">${esc(i.name)} (${i.price} ج)</option>`).join("");
+    if (prevOrderItem) orderItemSel.value = prevOrderItem;
+
+    const selfItemSel = document.getElementById("selfOrderItem");
+    const prevSelfItem = selfItemSel.value;
+    selfItemSel.innerHTML = appData.menu.map(i => `<option value="${esc(i.id)}">${esc(i.name)} (${i.price} ج)</option>`).join("");
+    if (prevSelfItem) selfItemSel.value = prevSelfItem;
+
     document.getElementById("tipInput").value = appData.tip || "";
 
     let totals = {};
@@ -645,18 +686,32 @@
           <button style="background:var(--danger);color:#fff;border:none;padding:3px 6px;border-radius:5px;" onclick="apiCall({action:'deleteOrder',id:'${esc(o.id)}'})">✕</button>
         </div>` : ''}
       </div>`).join("") : "<p style='color:var(--muted);font-size:0.85rem'>لا توجد طلبات مسجلة حالياً.</p>";
+
+    updateRoleUI();
   }
 
+  // تحديث فوري للحضور على الشاشة وحفظ في الخلفية بدون تعطيل
   function toggleAttendee(m) {
     let list = (appData.attendees || []).filter(x => appData.members.includes(x));
     if (list.includes(m)) list = list.filter(x => x !== m);
     else list.push(m);
-    apiCall({ action: "updateAttendees", attendees: list });
+    appData.attendees = list;
+    knownAttendees = [...list];
+    renderCafe();
+    apiCall({ action: "updateAttendees", attendees: list }, true);
   }
+
   function selfCheckIn() {
     if (!currentUser) return openLoginModal();
-    apiCall({ action: "checkIn", member: currentUser });
+    if (!appData.attendees.includes(currentUser)) {
+      appData.attendees.push(currentUser);
+      knownAttendees = [...appData.attendees];
+      renderCafe();
+      showToast(`☕ تم تسجيل حضورك يا ${currentUser}!`);
+    }
+    apiCall({ action: "checkIn", member: currentUser }, true);
   }
+
   function addOrder(isShared) {
     const [item, price] = document.getElementById("orderItem").value.split("|");
     const member = isShared ? "الكل (مشترك)" : document.getElementById("orderMember").value;
@@ -675,7 +730,7 @@
   function saveTip() { apiCall({ action: "updateTip", tip: document.getElementById("tipInput").value }); }
   function resetSession() { if (confirm("تصفير حساب القعدة وبدء قعدة جديدة؟")) apiCall({ action: "resetSession" }); }
 
-  // --- 2. الدومينو (ترتيب اللاعبين + سجل النتائج) ---
+  // --- 2. الدومينو ---
   function calcDoubleStandings() {
     let teamStats = {};
     let playerStats = {};
@@ -726,17 +781,13 @@
   }
 
   function renderDomino() {
-    const opts = appData.members.map(m => `<option value="${esc(m)}" ${m === currentUser ? 'selected' : ''}>${esc(m)}</option>`).join("");
-    ["dT1P1", "dT1P2", "dT2P1", "dT2P2", "photoUploader"].forEach(id => document.getElementById(id).innerHTML = opts);
-
+    syncMemberDropdowns();
     const { players } = calcDoubleStandings();
 
-    // 1. جدول ترتيب اللاعبين
     document.getElementById("doublePlayerTable").innerHTML = players.length
       ? players.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${r.p}</td><td>${r.w}</td><td style="color:#fb923c;font-weight:bold">${r.hot}</td><td>${r.d}</td><td>${r.l}</td><td style="color:${r.pts < 0 ? 'var(--danger)' : 'var(--accent)'};font-weight:bold">${r.pts}</td></tr>`).join("")
       : "<tr><td colspan='7' style='color:var(--muted);text-align:center'>لا توجد مباريات مسجلة هذا الأسبوع</td></tr>";
 
-    // 2. سجل نتائج المباريات (الأحدث أولاً)
     const doubleMatches = appData.matches.filter(m => m.type === "double").slice().reverse();
     document.getElementById("matchResultsTable").innerHTML = doubleMatches.length
       ? doubleMatches.map(m => {
@@ -760,7 +811,6 @@
         }).join("")
       : "<tr><td colspan='4' style='color:var(--muted);text-align:center'>لا توجد نتائج مسجلة هذا الأسبوع</td></tr>";
 
-    // 3. الأبطال والبهاليل
     document.getElementById("archiveList").innerHTML = appData.archive.length ? appData.archive.map(a => `
       <div style="padding:10px; background:#0f172a; border-radius:10px; margin-bottom:8px; font-size:0.85rem;">
         <div style="color:var(--muted); margin-bottom:5px;">📅 أسبوع: ${esc(a.date)}</div>
@@ -820,7 +870,11 @@
     const val = document.getElementById("photoFolderSelect").value;
     document.getElementById("newFolderInput").classList.toggle("hidden", val !== "__NEW__");
   }
-  function selectAlbumFolder(folderName) { selectedAlbumFolder = folderName; renderAlbum(); }
+  function selectAlbumFolder(folderName) {
+    selectedAlbumFolder = folderName;
+    lastAlbumKey = "";
+    renderAlbum();
+  }
   function uploadPhoto() {
     const file = document.getElementById("photoFile").files[0];
     if (!file) return alert("اختر صورة أولاً");
@@ -851,6 +905,7 @@
         document.getElementById("photoFile").value = "";
         document.getElementById("newFolderInput").value = "";
         selectedAlbumFolder = folder;
+        lastAlbumKey = "";
       };
       img.src = e.target.result;
     };
@@ -858,6 +913,10 @@
   }
 
   function renderAlbum() {
+    const albumKey = JSON.stringify({ f: appData.folders, a: appData.album, s: selectedAlbumFolder, r: userRole });
+    if (albumKey === lastAlbumKey) return;
+    lastAlbumKey = albumKey;
+
     const folders = appData.folders && appData.folders.length ? appData.folders : ["المجلد الرئيسي"];
     const folderSel = document.getElementById("photoFolderSelect");
     const prevSel = folderSel.value;
